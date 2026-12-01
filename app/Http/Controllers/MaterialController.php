@@ -279,7 +279,7 @@ class MaterialController extends Controller
                 ];
                 $enviromentValidated = [
                     'status' => 'PMIAPP',
-                    'approval_status' => 'CB',
+                    'approval_status' => 'EXQC',
                 ];
                 $this->resourceInterface->updateConditions(Material::class,$enviromentConditions,$enviromentValidated);
                 //Send APPROVED Email to Requestor

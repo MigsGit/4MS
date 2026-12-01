@@ -203,7 +203,7 @@ class MethodController extends Controller
                 ];
                 $enviromentValidated = [
                     'status' => 'PMIAPP',
-                    'approval_status' => 'PB',
+                    'approval_status' => 'EXQC',
                 ];
                 $this->resourceInterface->updateConditions(Method::class,$enviromentConditions,$enviromentValidated);
             }

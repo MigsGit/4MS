@@ -183,7 +183,7 @@ class MachineController extends Controller
                 ];
                 $enviromentValidated = [
                     'status' => 'PMIAPP',
-                    'approval_status' => 'PB',
+                    'approval_status' => 'EXQC',
                 ];
                 $this->resourceInterface->updateConditions(Machine::class,$enviromentConditions,$enviromentValidated);
                 //Send APPROVED Email to Requestor
@@ -383,25 +383,55 @@ class MachineController extends Controller
                 $ecr;
             }
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-            if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
+            // if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
+            //     $data = [];
+            //     $relations = [
+            //         'pmi_approvals_pending',
+            //         'machine',
+            //     ];
+            //     $conditions = [
+            //         'status' => 'OK',
+            //         'category' => $request->category
+            //     ];
+            //     $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class,$data,$relations,$conditions);
+            //     // Check PMI approvals instead
+            //     $ecr->whereHas('pmi_approvals_pending', function ($query) {
+            //         $query->where('status', 'PEN')
+            //         ->where('rapidx_user_id',session('rapidx_user_id'));
+            //     });
+            // }
+            if ( blank($adminAccess) || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
-                    'pmi_approvals_pending',
-                    'machine',
+                    // 'pmi_approvals_pending.rapidx_user',
+                    // 'machine.man_approvals_pending.rapidx_user',
+                    // 'ecr_detail.dropdown_master_detail_description_of_change',
+                    // 'ecr_detail.dropdown_master_detail_reason_of_change',
+                    'pmi_approvals_pending.rapidx_user',
+                    'machine.machine_approvals_pending.rapidx_user',
+                    'ecr_detail.dropdown_master_detail_description_of_change',
+                    'ecr_detail.dropdown_master_detail_reason_of_change',
                 ];
                 $conditions = [
                     'status' => 'OK',
-                    'category' => $request->category
+                    'category' => $request->category,
                 ];
-                $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class,$data,$relations,$conditions);
-                // Check PMI approvals instead
+
+                $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class, $data, $relations, $conditions);
+
+                $ecr->whereHas('machine', function ($query) {
+                    $query->where('status', 'PMIAPP')
+                        ->whereNull('deleted_at');
+                });
+
                 $ecr->whereHas('pmi_approvals_pending', function ($query) {
                     $query->where('status', 'PEN')
-                    ->where('rapidx_user_id',session('rapidx_user_id'));
+                        ->where('rapidx_user_id', session('rapidx_user_id'))
+                        ->whereNull('deleted_at');
                 });
             }
             $ecr->whereNull('deleted_at');
-            $ecr->get();
+            // $ecr->get();
             return DataTables($ecr)
             ->addColumn('get_actions',function ($row) use ($request){
                 // Dropdown menu links
