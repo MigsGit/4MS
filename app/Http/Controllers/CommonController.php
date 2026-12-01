@@ -168,7 +168,8 @@ class CommonController extends Controller
                $ecrDetail =  $this->resourceInterface->readCustomEloquent(EcrDetail::class,[],[],[
                 'ecrs_id' => $ecrsId
                ]);
-               $ecrDetail->count();
+                $ecrDetail->whereNull('deleted_at');
+                $ecrDetail->count();
                if($ecrDetail === 0){
                     return response()->json(['isSuccess' => 'false','msg' => 'Please update the ECR Details Above!'],500);
                }
@@ -426,6 +427,7 @@ class CommonController extends Controller
                 'ecrs_id' => $ecrsId
             ];
             $data = $this->resourceInterface->readCustomEloquent(SpecialInspection::class,$data,$relations,$conditions);
+            $data->whereNull('deleted_at');
             $specialInspection = $data->get();
             return DataTables($specialInspection)
             ->addColumn('get_actions',function ($row){
@@ -473,6 +475,7 @@ class CommonController extends Controller
             $pmiApproval = $this->resourceInterface->readCustomEloquent(PmiApproval::class,$data,$relations,$conditions);
             $pmiApproval = $pmiApproval
             ->whereNotNull('rapidx_user_id')
+            ->whereNull('deleted_at')
             ->orderBy('counter','asc')
             ->get();
             return DataTables($pmiApproval)
@@ -672,6 +675,7 @@ class CommonController extends Controller
             $relations = [];
             $approvalQuery = $this->resourceInterface->readCustomEloquent($currentModel,$data,$relations,$conditions);
             $approval = $approvalQuery
+            ->whereNull('deleted_at')
             ->whereNotNull('rapidx_user_id')
             ->get();
           if( count($approval) ){
@@ -696,6 +700,7 @@ class CommonController extends Controller
 
             ];
             $ecrApprovalQuery = $this->resourceInterface->readCustomEloquent(PmiApproval::class,$data,$relations,$conditions);
+            $ecrApprovalQuery->whereNull('deleted_at');
             $ecrApproval =  $ecrApprovalQuery->get();
             $isSessionPmiInternalApprover =  session('rapidx_user_id') ===  $ecrApproval[0]->rapidx_user_id ? true: false ;
             return response()->json(['isSuccess' => 'true','isSessionPmiInternalApprover'=>$isSessionPmiInternalApprover]);
@@ -711,6 +716,7 @@ class CommonController extends Controller
             $data = [];
             $relations = [];
             $data = $this->resourceInterface->readCustomEloquent(SpecialInspection::class,$data,$relations,$conditions);
+            $data->whereNull('deleted_at');
             $specialInspection =  $data->get();
             return response()->json(['isSuccess' => 'true','specialInspection'=>$specialInspection[0]]);
         } catch (Exception $e) {
@@ -1119,7 +1125,7 @@ class CommonController extends Controller
             ]);
            $beforeAfterRefByEcrsId = $data
             ->first();
-
+   
             if( filled($beforeAfterRefByEcrsId) ){
                 $ecrsId = $beforeAfterRefByEcrsId->ecrs_id;
                 if ($request->imageType === "before"){

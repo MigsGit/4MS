@@ -265,7 +265,7 @@ class ManController extends Controller
                     ];
                     $manValidated = [
                         'status' => 'PMIAPP',
-                        'approval_status' => 'PB',
+                        'approval_status' => 'EXQC',
                     ];
                     $this->resourceInterface->updateConditions(Man::class,$manConditions,$manValidated);
                     //Send APPROVED Email to Requestor jdpatriarca cbcoracero
@@ -481,7 +481,8 @@ class ManController extends Controller
             $ecr;
         }
         //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-        if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
+        // if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
+        if( blank($adminAccess) || $adminAccess === 'pmi'  ){
             $data = [];
             $relations = [
                 'pmi_approvals_pending',
@@ -498,7 +499,6 @@ class ManController extends Controller
                 ->where('rapidx_user_id',session('rapidx_user_id'));
             });
         }
-        // return     RapidxUser::where('name', 'like', "%'Miguel'%")->get();
         $ecr->whereNull('deleted_at');
         return DataTables($ecr)
         ->addColumn('get_actions',function ($row) use ($request){
@@ -550,6 +550,7 @@ class ManController extends Controller
                 $result .= '<span class="badge rounded-pill bg-danger"> '.$currentApprover.' </span>';
             }
             if( $manDetailStatus === 'PMIAPP' ){ //TODO: Last Status PMI Internal
+
                 $currentApprover = $row->pmi_approvals_pending[0]['rapidx_user']['name'] ?? '';
                 $approvalStatus = $row->man_detail->approval_status;
                 $getPmiApprovalStatus = $this->commonInterface->getPmiApprovalStatus($approvalStatus);
