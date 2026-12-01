@@ -397,21 +397,32 @@ class MaterialController extends Controller
                 $ecr;
             }
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-            if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
+            // Show PMI-pending ECRs only when the PMI filter is selected.
+            // Keeping the default/normal MAN view separate prevents it from being overwritten.
+            if ( blank($adminAccess) || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
-                    'pmi_approvals_pending',
-                    'material',
+                    'pmi_approvals_pending.rapidx_user',
+                    'material.material_approvals_pending.rapidx_user',
+                    'ecr_detail.dropdown_master_detail_description_of_change',
+                    'ecr_detail.dropdown_master_detail_reason_of_change',
                 ];
                 $conditions = [
                     'status' => 'OK',
-                    'category' => $request->category
+                    'category' => $request->category,
                 ];
-                $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class,$data,$relations,$conditions);
-                // Check PMI approvals instead
+
+                $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class, $data, $relations, $conditions);
+
+                $ecr->whereHas('material', function ($query) {
+                    $query->where('status', 'PMIAPP')
+                        ->whereNull('deleted_at');
+                });
+
                 $ecr->whereHas('pmi_approvals_pending', function ($query) {
                     $query->where('status', 'PEN')
-                    ->where('rapidx_user_id',session('rapidx_user_id'));
+                        ->where('rapidx_user_id', session('rapidx_user_id'))
+                        ->whereNull('deleted_at');
                 });
             }
             $ecr->whereNull('deleted_at');

@@ -485,7 +485,6 @@ class ManController extends Controller
             $ecr;
         }
         //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-        // if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
         // Show PMI-pending ECRs only when the PMI filter is selected.
         // Keeping the default/normal MAN view separate prevents it from being overwritten.
         if ( blank($adminAccess) || $adminAccess === 'pmi') {

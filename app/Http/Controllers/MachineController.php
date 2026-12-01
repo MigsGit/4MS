@@ -383,23 +383,6 @@ class MachineController extends Controller
                 $ecr;
             }
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-            // if ( $adminAccess === 'pmi' || $ecr->count() === 0) {
-            //     $data = [];
-            //     $relations = [
-            //         'pmi_approvals_pending',
-            //         'machine',
-            //     ];
-            //     $conditions = [
-            //         'status' => 'OK',
-            //         'category' => $request->category
-            //     ];
-            //     $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class,$data,$relations,$conditions);
-            //     // Check PMI approvals instead
-            //     $ecr->whereHas('pmi_approvals_pending', function ($query) {
-            //         $query->where('status', 'PEN')
-            //         ->where('rapidx_user_id',session('rapidx_user_id'));
-            //     });
-            // }
             if ( blank($adminAccess) || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
