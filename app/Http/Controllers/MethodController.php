@@ -255,51 +255,7 @@ class MethodController extends Controller
            ->where('status','-')
            ->limit(1)
            ->get(['id','approval_status','rapidx_user_id']);
-            if ( count($methodApproval) != 0){
-                $currentApproval = $this->emailInterface->getEmailByRapidxUserId($methodApproval[0]->rapidx_user_id);
-                $methodApprovalValidated = [
-                    'status' => 'PEN',
-                ];
-                $methodApprovalConditions = [
-                    'id' => $methodApproval[0]->id,
-                ];
-                $this->resourceInterface->updateConditions(MethodApproval::class,$methodApprovalConditions,$methodApprovalValidated);
-                //Update the ECR Approval Status
-                $enviromentConditions = [
-                    'id' => $selectedId,
-                ];
-                $enviromentValidated = [
-                    'approval_status' => $methodApproval[0]->approval_status,
-                ];
-                $this->resourceInterface->updateConditions(Method::class,$enviromentConditions,$enviromentValidated);
-
-                //Send Approval Email
-                $msg = $this->emailInterface->ecrEmailMsgByCategory($methodCurrent->ecrs_id,'METHOD');
-                //Send For Approval Email to Next Approver
-                $to = $currentApproval['email'] ?? '';
-                $from = $createdByEmail['email'] ?? '';
-                $subject = "FOR APPROVAL:  Method (4M)";
-                $from_name = "4M Change Control Management System";
-            }else{
-                $enviromentConditions = [
-                    'id' => $selectedId,
-                ];
-                $enviromentValidated = [
-                    'status' => 'PMIAPP',
-                    'approval_status' => 'PB',
-                ];
-                $this->resourceInterface->updateConditions(Method::class,$enviromentConditions,$enviromentValidated);
-                //Send APPROVED Email to Requestor
-                $to = $requestedBy['email'] ?? '';
-                $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
-                $from = 'issinfoservice@pricon.ph';
-                $from_name = "4M Change Control Management System";
-                $subject = "APPROVED: METHOD (4M CMS)";
-                $header = "Your METHOD 4M  has been APPROVED";
-                $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($methodCurrent->ecrs_id,$header);
-
-            }
-             //DISAPPROVED ECR
+            //DISAPPROVED ECR
             if($request->status === "DIS"){
                 $conditions = [
                     'id' => $selectedId,
@@ -338,6 +294,51 @@ class MethodController extends Controller
                 $this->emailInterface->sendEmail($emailData);
                 return response()->json(['isSuccess' => 'true']);
             }
+            if ( count($methodApproval) != 0){
+                $currentApproval = $this->emailInterface->getEmailByRapidxUserId($methodApproval[0]->rapidx_user_id);
+                $methodApprovalValidated = [
+                    'status' => 'PEN',
+                ];
+                $methodApprovalConditions = [
+                    'id' => $methodApproval[0]->id,
+                ];
+                $this->resourceInterface->updateConditions(MethodApproval::class,$methodApprovalConditions,$methodApprovalValidated);
+                //Update the ECR Approval Status
+                $enviromentConditions = [
+                    'id' => $selectedId,
+                ];
+                $enviromentValidated = [
+                    'approval_status' => $methodApproval[0]->approval_status,
+                ];
+                $this->resourceInterface->updateConditions(Method::class,$enviromentConditions,$enviromentValidated);
+
+                //Send Approval Email
+                $msg = $this->emailInterface->ecrEmailMsgByCategory($methodCurrent->ecrs_id,'METHOD');
+                //Send For Approval Email to Next Approver
+                $to = $currentApproval['email'] ?? '';
+                $from = $createdByEmail['email'] ?? '';
+                $subject = "FOR YOUR APPROVAL:  Method (4M)";
+                $from_name = "4M Change Control Management System";
+            }else{
+                $enviromentConditions = [
+                    'id' => $selectedId,
+                ];
+                $enviromentValidated = [
+                    'status' => 'PMIAPP',
+                    'approval_status' => 'PB',
+                ];
+                $this->resourceInterface->updateConditions(Method::class,$enviromentConditions,$enviromentValidated);
+                //Send APPROVED Email to Requestor
+                $to = $requestedBy['email'] ?? '';
+                $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
+                $from = 'issinfoservice@pricon.ph';
+                $from_name = "4M Change Control Management System";
+                $subject = "PENDING PMI APPROVAL: MATERIAL (4M CMS)";
+                $header = "Please Monitor your METHOD 4M";
+                $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($methodCurrent->ecrs_id,$header);
+
+            }
+
             $emailData = [
                 "to" => $to,
                 "cc" => $from,
@@ -489,7 +490,7 @@ class MethodController extends Controller
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
             // Show PMI-pending ECRs only when the PMI filter is selected.
             // Keeping the default/normal MAN view separate prevents it from being overwritten.
-            if ( blank($adminAccess) || $adminAccess === 'pmi') {
+            if ( $ecr->count() === 0 || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
                     'pmi_approvals_pending.rapidx_user',

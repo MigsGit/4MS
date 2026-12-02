@@ -153,7 +153,45 @@ class MachineController extends Controller
            ->where('status','-')
            ->limit(1)
            ->get(['id','approval_status','rapidx_user_id']);
-
+             //DISAPPROVED ECR
+            if($request->status === "DIS"){
+                $enviromentConditions = [
+                    'id' => $selectedId,
+                ];
+                $enviromentValidated = [
+                    'status' => 'DIS',
+                    'approval_status' => 'DIS', //Repeat the status
+                ];
+                $this->resourceInterface->updateConditions(Machine::class,$enviromentConditions,$enviromentValidated);
+                //Send DISAPPROVED Email to Requestor
+                $to = $requestedBy['email'] ?? '';
+                $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
+                $from = $currentSession;
+                $from_name = "4M Change Control Management System";
+                $subject = "DISAPPROVED: MACHINE (4M CMS)";
+                $header = "Your MACHINE 4M has been DISAPPROVED";
+                $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($machineCurrent->ecrs_id,$header);
+                //Array Send Email
+                $emailData = [
+                    "to" =>$to,
+                    "cc" =>"",
+                    "bcc" =>"mclegaspi@pricon.ph,rdahorro@pricon.ph,jggabuat@pricon.ph",
+                    "from" => $from,
+                    "from_name" => $from_name ?? "4M Change Control Management System",
+                    "subject" =>$subject,
+                    "message" =>  $msg,
+                    "attachment_filename" => "",
+                    "attachment" => "",
+                    "send_date_time" => now(),
+                    "date_time_sent" => "",
+                    "date_created" => now(),
+                    "created_by" => session('rapidx_username'),
+                    "system_name" => "rapidx_4M",
+                ];
+                DB::commit();
+                $this->emailInterface->sendEmail($emailData);
+                return response()->json(['isSuccess' => 'true']);
+            }
             if ( count($machineApproval) != 0){
                 $currentApproval = $this->emailInterface->getEmailByRapidxUserId($machineApproval[0]->rapidx_user_id);
                 $machineApprovalValidated = [
@@ -191,48 +229,10 @@ class MachineController extends Controller
                 $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
                 $from = 'issinfoservice@pricon.ph';
                 $from_name = "4M Change Control Management System";
-                $subject = "APPROVED: MACHINE (4M CMS)";
-                $header = "Your MACHINE 4M  has been APPROVED";
+                $subject = "PENDING PMI APPROVAL: MACHINE (4M CMS)";
+                $header = "Please Monitor your MACHINE 4M";
+
                 $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($machineCurrent->ecrs_id,$header);
-            }
-             //DISAPPROVED ECR
-             if($request->status === "DIS"){
-                $enviromentConditions = [
-                    'id' => $selectedId,
-                ];
-                $enviromentValidated = [
-                    'status' => 'DIS',
-                    'approval_status' => 'DIS', //Repeat the status
-                ];
-                $this->resourceInterface->updateConditions(Machine::class,$enviromentConditions,$enviromentValidated);
-                //Send DISAPPROVED Email to Requestor
-                $to = $requestedBy['email'] ?? '';
-                $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
-                $from = $currentSession;
-                $from_name = "4M Change Control Management System";
-                $subject = "DISAPPROVED: MACHINE (4M CMS)";
-                $header = "Your MACHINE 4M has been DISAPPROVED";
-                $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($machineCurrent->ecrs_id,$header);
-                //Array Send Email
-                $emailData = [
-                    "to" =>$to,
-                    "cc" =>"",
-                    "bcc" =>"mclegaspi@pricon.ph,rdahorro@pricon.ph,jggabuat@pricon.ph",
-                    "from" => $from,
-                    "from_name" => $from_name ?? "4M Change Control Management System",
-                    "subject" =>$subject,
-                    "message" =>  $msg,
-                    "attachment_filename" => "",
-                    "attachment" => "",
-                    "send_date_time" => now(),
-                    "date_time_sent" => "",
-                    "date_created" => now(),
-                    "created_by" => session('rapidx_username'),
-                    "system_name" => "rapidx_4M",
-                ];
-                DB::commit();
-                $this->emailInterface->sendEmail($emailData);
-                return response()->json(['isSuccess' => 'true']);
             }
             $emailData = [
                 "to" => $to,
@@ -383,7 +383,7 @@ class MachineController extends Controller
                 $ecr;
             }
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
-            if ( blank($adminAccess) || $adminAccess === 'pmi') {
+            if ( $ecr->count() === 0 || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
                     // 'pmi_approvals_pending.rapidx_user',
@@ -400,7 +400,7 @@ class MachineController extends Controller
                     'category' => $request->category,
                 ];
 
-                $ecr = $this->resourceInterface->readCustomEloquent(Ecr::class, $data, $relations, $conditions);
+                $ecr = $this->resourceInterface ->readCustomEloquent(Ecr::class, $data, $relations, $conditions);
 
                 $ecr->whereHas('machine', function ($query) {
                     $query->where('status', 'PMIAPP')

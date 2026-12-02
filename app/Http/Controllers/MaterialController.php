@@ -287,8 +287,8 @@ class MaterialController extends Controller
                 $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
                 $from = 'issinfoservice@pricon.ph';
                 $from_name = "4M Change Control Management System";
-                $subject = "APPROVED: MATERIAL (4M CMS)";
-                $header = "Your 4M MATERIAL has been APPROVED";
+                $subject = "PENDING PMI APPROVAL: MATERIAL (4M CMS)";
+                $header = "Please Monitor your MATERIAL 4M";
                 $msg = $this->emailInterface->materialEmailMsg($selectedId);
             }
 
@@ -316,7 +316,7 @@ class MaterialController extends Controller
                 $msg = $this->emailInterface->materialEmailMsg($selectedId);
                 $to = $currentApproval['email'] ?? '';
                 $from = $requestedBy['email'] ?? '';
-                $subject = "FOR APPROVAL: Material (4M CMS)";
+                $subject = "FOR YOUR APPROVAL: Material (4M CMS)";
                 $from_name = "4M Change Control Management System";
             }
 
@@ -399,7 +399,7 @@ class MaterialController extends Controller
             //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
             // Show PMI-pending ECRs only when the PMI filter is selected.
             // Keeping the default/normal MAN view separate prevents it from being overwritten.
-            if ( blank($adminAccess) || $adminAccess === 'pmi') {
+            if ( $ecr->count() === 0 || $adminAccess === 'pmi') {
                 $data = [];
                 $relations = [
                     'pmi_approvals_pending.rapidx_user',

@@ -273,8 +273,8 @@ class ManController extends Controller
                     $currentSession = $this->emailInterface->getEmailByRapidxUserId( session('rapidx_user_id'));
                     $from = 'issinfoservice@pricon.ph';
                     $from_name = "4M Change Control Management System";
-                    $subject = "APPROVED: MAN (4M CMS)";
-                    $header = "Your MAN 4M  has been APPROVED";
+                    $subject = "PENDING PMI APPROVAL: MAN (4M CMS)";
+                    $header = "Please Monitor your MAN 4M";
                     $msg = $this->emailInterface->ecrEmailMsgByCategoryHeader($manCurrent->ecrs_id,$header);
                 }
             }
@@ -487,7 +487,7 @@ class ManController extends Controller
         //If the Man Approval is OK / Zero, PMI Approvals Pending displayed
         // Show PMI-pending ECRs only when the PMI filter is selected.
         // Keeping the default/normal MAN view separate prevents it from being overwritten.
-        if ( blank($adminAccess) || $adminAccess === 'pmi') {
+        if ( $ecr->count() === 0 || $adminAccess === 'pmi') {
             $data = [];
             $relations = [
                 'pmi_approvals_pending.rapidx_user',
